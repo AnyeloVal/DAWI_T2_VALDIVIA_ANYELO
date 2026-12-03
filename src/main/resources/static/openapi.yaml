@@ -1,0 +1,297 @@
+openapi: 3.0.3
+info:
+  title: Biblioteca API
+  description: API REST para gestión de libros y reservas
+  version: 1.0.0
+servers:
+- url: http://localhost:8080
+  description: Servidor local
+tags:
+- name: Libros
+  description: Operaciones CRUD de libros
+- name: Reservas
+  description: Gestión de reservas de ejemplares
+paths:
+  /api/libros:
+    post:
+      tags:
+      - Libros
+      summary: Registrar un libro
+      operationId: crearLibro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibroRequest'
+            example:
+              titulo: Clean Code
+              autor: Robert C. Martin
+              isbn: '9780132350884'
+              stock: 10
+      responses:
+        '201':
+          description: Libro creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibroResponse'
+        '400':
+          description: Datos de entrada inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: El ISBN ya existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    get:
+      tags:
+      - Libros
+      summary: Listar todos los libros
+      operationId: listarLibros
+      responses:
+        '200':
+          description: Listado obtenido correctamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LibroResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/libros/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        example: 1
+    get:
+      tags:
+      - Libros
+      summary: Buscar libro por ID
+      operationId: buscarLibro
+      responses:
+        '200':
+          description: Libro encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibroResponse'
+        '404':
+          description: Libro no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags:
+      - Libros
+      summary: Actualizar un libro
+      operationId: actualizarLibro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibroRequest'
+      responses:
+        '200':
+          description: Libro actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibroResponse'
+        '400':
+          description: Datos de entrada inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Libro no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: ISBN perteneciente a otro libro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+      - Libros
+      summary: Eliminar un libro
+      operationId: eliminarLibro
+      responses:
+        '204':
+          description: Libro eliminado correctamente
+        '404':
+          description: Libro no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /api/libros/{id}/reservas:
+    post:
+      tags:
+      - Reservas
+      summary: Reservar ejemplares de un libro
+      operationId: reservarLibro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservaRequest'
+            examples:
+              reservaValida:
+                summary: Reserva válida
+                value:
+                  cantidad: 3
+              cantidadNegativa:
+                summary: Cantidad negativa
+                value:
+                  cantidad: -5
+              stockInsuficiente:
+                summary: Solicitud superior al stock
+                value:
+                  cantidad: 100
+      responses:
+        '200':
+          description: Reserva procesada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibroResponse'
+        '400':
+          description: Datos de entrada inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Libro no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: No existe stock disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Stock insuficiente para la reserva
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          example: 1
+components:
+  schemas:
+    LibroRequest:
+      type: object
+      required:
+      - titulo
+      - autor
+      - isbn
+      - stock
+      properties:
+        titulo:
+          type: string
+          maxLength: 100
+          minLength: 1
+          example: Clean Code
+        autor:
+          type: string
+          maxLength: 100
+          minLength: 1
+          example: Robert C. Martin
+        isbn:
+          type: string
+          pattern: ^[0-9]{13}$
+          example: '9780132350884'
+        stock:
+          type: integer
+          minimum: 0
+          example: 10
+    LibroResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        titulo:
+          type: string
+          example: Clean Code
+        autor:
+          type: string
+          example: Robert C. Martin
+        isbn:
+          type: string
+          example: '9780132350884'
+        stock:
+          type: integer
+          example: 7
+    ReservaRequest:
+      type: object
+      required:
+      - cantidad
+      properties:
+        cantidad:
+          type: integer
+          example: 3
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: Not Found
+        message:
+          type: string
+          example: Libro no encontrado
+        path:
+          type: string
+          example: /api/libros/100
+  responses:
+    InternalServerError:
+      description: Error interno del servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
